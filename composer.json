@@ -1,0 +1,17 @@
+{
+    "name": "miguel/desp-api",
+    "autoload": {
+        "psr-4": {
+            "Miguel\\DespApi\\": "api/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Miguel Granville",
+            "email": "miguelp.granville@gmail.com"
+        }
+    ],
+    "require": {
+        "smalot/pdfparser": "^2.15"
+    }
+}
