@@ -1,2 +1,5 @@
 .vscode/
 vendor/
+
+public/uploads/text/*.txt
+public/uploads/tmp/*.txt
