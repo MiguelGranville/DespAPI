@@ -2,6 +2,7 @@
 namespace Miguel\DespApi\controllers;
 
 use Miguel\DespApi\model\ATPV;
+use Miguel\DespApi\services\ATPVService;
 use Miguel\DespApi\services\ATPVParser;
 use Miguel\DespApi\core\interfaces\OCRInterface;
 use Throwable;
@@ -56,6 +57,8 @@ class ATPVController implements OCRInterface
         $arquivoTxtFinal  = "$caminhoTxts/$novoArquivo.txt";
 
         try {
+            $jaExiste = false;
+
             // Se o arquivo ainda não foi processado, salva, extrai o texto e gera o .txt
             if (!file_exists($arquivoTxtFinal)) {
                 $arquivoPdfTmp = "$caminhoUploadPdf/$novoArquivo.pdf";
@@ -69,21 +72,29 @@ class ATPVController implements OCRInterface
                 }
 
                 $atpv = new ATPV($arquivoPdfTmp, $novoArquivo);
-                $atpv->extrairDados();
-                $atpv->reescreverArquivo();
-                $textoATPV = $atpv->getTexto();
-            } else {
-                // Reaproveita o .txt já extraído anteriormente (evita reprocessar o PDF)
-                $textoATPV = file_get_contents($arquivoTxtFinal);
-            }
+                $atpvParser = new ATPVParser();
+                $atpvService = new ATPVService(
+                    $atpvParser,
+                    $atpv
+                );
 
-            $resultado = ATPVParser::parse($textoATPV, [
-                'numeroViaCRV'            => $_POST['numeroViaCRV'] ?? 1,
-                'dataVenda'               => $_POST['dataVenda'] ?? date('d/m/Y'),
-                'cidadeVenda'             => $_POST['cidadeVenda'] ?? null,
-                'estadoVenda'             => $_POST['estadoVenda'] ?? null,
-                'solicitadoPeloComprador' => filter_var($_POST['solicitadoPeloComprador'] ?? false, FILTER_VALIDATE_BOOLEAN),
-            ]);
+                $atpvService->extrairDadosDoPDF();
+                $atpvService->reescreverArquivo();
+                $resultado = $atpvService->extrairDadosParser();
+            } 
+            
+            else {
+                $jaExiste = true;
+
+                // Reaproveita o .txt já extraído anteriormente (evita reprocessar o PDF)
+                $resultado = ATPVParser::parse(file_get_contents($arquivoTxtFinal), [
+                    'numeroViaCRV' => $_POST['numeroViaCRV'] ?? 1,
+                    'dataVenda' => $_POST['dataVenda'] ?? date('d/m/Y'),
+                    'cidadeVenda' => $_POST['cidadeVenda'] ?? null,
+                    'estadoVenda' => $_POST['estadoVenda'] ?? null,
+                    'solicitadoPeloComprador' => filter_var($_POST['solicitadoPeloComprador'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                ]);
+            }
 
             $vendedor  = $resultado['vendedor'];
             $comprador = $resultado['comprador'];
@@ -91,6 +102,7 @@ class ATPVController implements OCRInterface
 
             http_response_code(200);
             echo json_encode([
+                "existia" => $jaExiste,
                 "nomeArquivo" => $novoArquivo,
                 "vendedor"    => $vendedor->getDadosVendedor(),
                 "comprador"   => json_decode($comprador->getDadosComprador(), true),

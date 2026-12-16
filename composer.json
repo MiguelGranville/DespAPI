@@ -12,6 +12,7 @@
         }
     ],
     "require": {
-        "smalot/pdfparser": "^2.15"
+        "smalot/pdfparser": "^2.15",
+        "thiagoalessio/tesseract_ocr": "^2.13"
     }
 }

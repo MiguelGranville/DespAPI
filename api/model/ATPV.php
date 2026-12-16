@@ -22,32 +22,9 @@ class ATPV
         return $this->caminhoArquivoATPV;
     }
 
-    // extrae dados do pdf
-    public function extrairDados ()
+    public function setTexto (string $txt): void
     {
-        // cria novo parser
-        $parserPDF = new \Smalot\PdfParser\Parser();
-
-        // resgata o arquivo pdf
-        $pdf = $parserPDF->parseFile($this->getCaminho());
-
-        // responde com o texto
-        $this->txt = $pdf->getText();
-        return;
-    } 
-
-    public function reescreverArquivo (): void
-    {
-        // caminho
-        $arquivoTXT = __DIR__ . "/../../public/uploads/text/" . $this->getNome() . ".txt";
-
-        // cria o  arquivo
-        if(file_put_contents($arquivoTXT, $this->getTexto()) != false)
-        {
-            // tenta remover o pdf
-            unlink($this->caminhoArquivoATPV);
-            return;
-        }
+        $this->txt = $txt;
     }
 
     public function getNome (): string
