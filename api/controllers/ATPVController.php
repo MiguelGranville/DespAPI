@@ -3,15 +3,15 @@ namespace Miguel\DespApi\controllers;
 
 use Miguel\DespApi\model\ATPV;
 use Miguel\DespApi\services\ATPVParser;
+use Miguel\DespApi\core\interfaces\OCRInterface;
 use Throwable;
 
-class ATPVController
+class ATPVController implements OCRInterface
 {
     public static function extrair(): void
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        // 1. Valida envio do arquivo
         if (!isset($_FILES['arquivoATPV'])) {
             http_response_code(400);
             echo json_encode([
@@ -32,7 +32,6 @@ class ATPVController
             return;
         }
 
-        // 2. Valida tamanho (máx. 2MB) e tipo real do arquivo
         $maxBytes = 2 * 1024 * 1024;
         if ($tamanho > $maxBytes) {
             http_response_code(400);
@@ -51,7 +50,6 @@ class ATPVController
             return;
         }
 
-        // 3. Define caminhos e hash SHA-256 do conteúdo
         $caminhoUploadPdf = __DIR__ . "/../../public/uploads/tmp";
         $caminhoTxts      = __DIR__ . "/../../public/uploads/text";
         $novoArquivo      = hash_file('sha256', $nomeTemporario);
@@ -79,7 +77,6 @@ class ATPVController
                 $textoATPV = file_get_contents($arquivoTxtFinal);
             }
 
-            // 4. Converte o texto nas instâncias de Vendedor, Comprador e Carro
             $resultado = ATPVParser::parse($textoATPV, [
                 'numeroViaCRV'            => $_POST['numeroViaCRV'] ?? 1,
                 'dataVenda'               => $_POST['dataVenda'] ?? date('d/m/Y'),
@@ -92,11 +89,10 @@ class ATPVController
             $comprador = $resultado['comprador'];
             $carro     = $resultado['carro'];
 
-            // 5. Retorna os dados estruturados em JSON
             http_response_code(200);
             echo json_encode([
                 "nomeArquivo" => $novoArquivo,
-                "vendedor"    => $vendedor->getDadosVendedor(), // Veja observação abaixo sobre Vendedor.php
+                "vendedor"    => $vendedor->getDadosVendedor(),
                 "comprador"   => json_decode($comprador->getDadosComprador(), true),
                 "carro"       => json_decode($carro->getDadosCarro(), true),
             ], JSON_UNESCAPED_UNICODE);

@@ -16,4 +16,10 @@ $roteador->NovaRota([
     "funcao" => "Miguel\\DespApi\\controllers\\ATPVController@extrair"
 ]);
 
+$roteador->NovaRota([
+    "tipo" => "POST",
+    "rota" => "/dut/extrair",
+    "funcao" => "Miguel\\DespApi\\controllers\\DUTController@extrair"
+]);
+
 $roteador->DespacharRota();
