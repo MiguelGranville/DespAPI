@@ -10,19 +10,33 @@ class ProcessadorDeImagem
 
     public function processarImagem(): string
     {
-        $imagem = new \Imagick($this->dutBruto->getCaminhoDutBruto());
 
-        // Mantém apenas a correção de orientação EXIF, sem alterar cores ou contraste
-        $imagem->autoOrient();
-        $imagem->setImageFormat('png');
+        try {
+            $imagem = new \Imagick($this->dutBruto->getCaminhoDutBruto());
 
-        $nomeBase = pathinfo($this->dutBruto->getNomeArquivo(), PATHINFO_FILENAME);
-        $dutProcessado = __DIR__ . "/../../public/uploads/duts/dut_em_processamento/" . $nomeBase . "_pre.png";
+            // Mantém apenas a correção de orientação EXIF, sem alterar cores ou contraste
+            $imagem->autoOrient();
+            $imagem->setImageFormat('png');
 
-        $imagem->writeImage($dutProcessado);
-        $imagem->clear();
+            $nomeBase = pathinfo($this->dutBruto->getNomeArquivo(), PATHINFO_FILENAME);
+            $dutProcessado = __DIR__ . "/../../public/uploads/duts/dut_em_processamento/" . $nomeBase . "_pre.png";
 
-        return $dutProcessado;
+            $imagem->writeImage($dutProcessado);
+            $imagem->clear();
+            return json_encode([
+                "sucesso" => true,
+                "mensagem" => "imagem preprocessada",
+                "caminho" => $dutProcessado
+            ]);
+        } 
+        
+        catch (\Throwable $th) 
+        {
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => $th->getMessage()
+            ]);
+        }
     }
 
     private function corrigirOrientacao(\Imagick $imagem): void

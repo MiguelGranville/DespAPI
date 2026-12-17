@@ -1,5 +1,4 @@
 <?php
-
 namespace Miguel\DespApi\services;
 
 use Miguel\DespApi\model\DUT;
@@ -21,41 +20,57 @@ class OpenCv
 
         if (!file_exists($entrada)) 
         {
-            throw new RuntimeException("Imagem de entrada não encontrada.");
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => "Imagem de entrada não encontrada."
+            ]);
         }
 
         if (!file_exists($script)) 
         {
-            throw new RuntimeException("Script OpenCV não encontrado.");
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => "Script OpenCV não encontrado."
+            ]);
         }
 
         if (!file_exists($python)) 
         {
-            throw new RuntimeException("Interpretador Python não encontrado.");
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => "Interpretador Python não encontrado."
+            ]);
         }
 
-
         $diretorio = dirname($saida);
-        if (!is_dir($diretorio)) {
+        if (!is_dir($diretorio)) 
+        {
             mkdir($diretorio, 0755, true);
         }
 
         $comando = escapeshellarg($python)." ".escapeshellarg($script)." ".escapeshellarg($entrada)." ".escapeshellarg($saida)." 2>&1";
         exec($comando, $resultado, $codigo);
 
-        if ($codigo !== 0) {
-            throw new RuntimeException(
-                "Falha ao executar OpenCV: " .
-                implode("\n", $resultado)
-            );
+        if ($codigo !== 0) 
+        {
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => implode("\n", $resultado)
+            ]);
         }
 
-        if (!file_exists($saida)) {
-            throw new RuntimeException(
-                "OpenCV não gerou a imagem processada."
-            );
+        if (!file_exists($saida)) 
+        {
+            return json_encode([
+                "sucesso" => false,
+                "mensagem" => "Não foi possivel gerar imagem"
+            ]);
         }
 
-        return $saida;
+        return json_encode([
+            "sucesso" => true,
+            "mensagem" => "foi possivel processar a imagem",
+            "caminho" => $saida
+        ]);
     }
 }

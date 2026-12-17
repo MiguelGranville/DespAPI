@@ -78,12 +78,9 @@ class DUTController implements OCRInterface
 
         $dutModel = new DUT($caminhoNovoArquivo, "$nomeNovoArquivo.$extencaoArquivo");
         $service = new DUTService($dutModel);
-        $deuCerto = $service->iniciar();
+        $retorno = json_decode($service->iniciar());
 
-        echo json_encode([
-            "ok" => $deuCerto,
-            "processamento_imagem" => "O documento foi processado com sucesso"
-        ]);
+        echo json_encode($retorno);
         return;
     }
 }
