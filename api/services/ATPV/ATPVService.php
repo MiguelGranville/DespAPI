@@ -1,8 +1,8 @@
 <?php 
 
-namespace Miguel\DespApi\services;
+namespace Miguel\DespApi\services\ATPV;
 use Miguel\DespApi\model\ATPV;
-use Miguel\DespApi\services\ATPVParser;
+use Miguel\DespApi\services\ATPV\ATPVParser;
 class ATPVService
 {
     public function __construct(

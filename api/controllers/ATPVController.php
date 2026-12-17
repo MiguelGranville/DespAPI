@@ -2,8 +2,8 @@
 namespace Miguel\DespApi\controllers;
 
 use Miguel\DespApi\model\ATPV;
-use Miguel\DespApi\services\ATPVService;
-use Miguel\DespApi\services\ATPVParser;
+use Miguel\DespApi\services\ATPV\ATPVService;
+use Miguel\DespApi\services\ATPV\ATPVParser;
 use Miguel\DespApi\core\interfaces\OCRInterface;
 use Throwable;
 

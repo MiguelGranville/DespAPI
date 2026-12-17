@@ -1,5 +1,5 @@
 <?php
-namespace Miguel\DespApi\services;
+namespace Miguel\DespApi\services\ATPV;
 
 use Exception;
 use Miguel\DespApi\model\Carro;
@@ -16,7 +16,6 @@ class ATPVParser
      */
     public static function parse(string $textoATPV, array $dadosExtras = []): array
     {
-        // 1. Isola apenas o bloco de valores após os rótulos do formulário
         $partes = preg_split('/Contran\./u', $textoATPV);
         $blocoValores = trim(end($partes));
 
@@ -25,7 +24,6 @@ class ATPVParser
             fn($linha) => $linha !== ''
         ));
 
-        // 2. Extrai dados do veículo e CRV no início do bloco
         $renavam = '';
         $placa = '';
         $anoFabricacao = 0;
@@ -56,7 +54,6 @@ class ATPVParser
             }
         }
 
-        // 3. Localiza os dois CPFs/CNPJs (1º = Vendedor, 2º = Comprador)
         $indicesDoc = [];
         foreach ($linhas as $i => $linha) {
             if (preg_match('/^(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/', $linha)) {

@@ -12,13 +12,13 @@ $roteador = new Roteador();
 
 $roteador->NovaRota([
     "tipo" => "POST",
-    "rota" => "/atpv/extrair",
+    "rota" => "/v1/api/atpv/extrair",
     "funcao" => "Miguel\\DespApi\\controllers\\ATPVController@extrair"
 ]);
 
 $roteador->NovaRota([
     "tipo" => "POST",
-    "rota" => "/dut/extrair",
+    "rota" => "/v1/api/dut/extrair",
     "funcao" => "Miguel\\DespApi\\controllers\\DUTController@extrair"
 ]);
 
