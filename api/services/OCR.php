@@ -2,149 +2,119 @@
 
 namespace Miguel\DespApi\services;
 
-use Miguel\DespApi\model\DUT;
+use Miguel\DespApi\model\Doc;
 use RuntimeException;
-
 class OCR
 {
     public function __construct(
-        private DUT $dut
+        private Doc $doc
     ) {}
-
     
-    public function gerarOCR(): string
+    public function usarOCRSpace(): array
     {
-        $diretorioSaida = __DIR__ . "/../../public/uploads/duts/dut_escaneado/";
+        $API_KEY = $_ENV['OCR_SPACE_KEY'];
+        $url = "https://api.ocr.space/parse/image";
+        $lingua = "por";
 
-        $arquivoEntrada = $this->dut->getCaminhoAtual();
-
-        $nomeBase = pathinfo(
-            $this->dut->getNomeArquivo(),
-            PATHINFO_FILENAME
-        );
-
-        $arquivoSaida = $diretorioSaida . $nomeBase;
-
-        try 
+        $caminhoArquivo = __DIR__ . "/../../public/uploads/tmp/" . $this->doc->getNomeArquivo();
+        if (!file_exists($caminhoArquivo)) 
         {
-            if (!is_file($arquivoEntrada)) 
-            {
-                throw new \RuntimeException(
-                    "Arquivo de entrada não encontrado: " . $arquivoEntrada
-                );
-            }
+            throw new \RuntimeException("Arquivo não encontrado.");
+        }
 
-            if (!is_dir($diretorioSaida)) 
-            {
-                if (!mkdir($diretorioSaida, 0775, true) && !is_dir($diretorioSaida)) {
-                    throw new \RuntimeException(
-                        "Não foi possível criar o diretório de saída."
-                    );
-                }
-            }
-
-            if (!is_writable($diretorioSaida)) 
-            {
-                throw new \RuntimeException(
-                    "O diretório de saída não possui permissão de escrita."
-                );
-            }
-
-            $comando = [
-                "tesseract",
-                $arquivoEntrada,
-                $arquivoSaida,
-                "-l", "por",
-                "--psm", "6",
-                "--oem", "3",
-                "--dpi", "300"
+        $caminhoDoc = __DIR__ . "/../../public/uploads/doc/" . (explode(".", $this->doc->getNomeArquivo()))[0] . ".txt";
+        if (file_exists($caminhoDoc)) 
+        {
+            return [
+                "sucesso"=>true,
+                "mensagem"=>"O arquivo já existe no sistema",
+                "caminhoArquivo"=>$caminhoDoc
             ];
+        }
 
-            $comandoEscapado = implode(" ", array_map("escapeshellarg", $comando));
-            $saida = [];
-            $codigo = 0;
+        if (empty($API_KEY)) 
+        {
+            throw new \RuntimeException("API Key do OCR.space não configurada.");
+        }
 
-            exec($comandoEscapado . " 2>&1", $saida, $codigo);
+        $curl = curl_init();
 
-            $arquivoTxt = $arquivoSaida . ".txt";
+        curl_setopt_array($curl, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_HTTPHEADER => [
+                "apikey: $API_KEY"
+            ],
+            CURLOPT_POSTFIELDS => [
+                "file" => new \CURLFile($caminhoArquivo),
+                "language" => $lingua,
+                "isOverlayRequired" => "true",
+                "OCREngine" => "3"
+            ],
+            CURLOPT_TIMEOUT => 120,
+            CURLOPT_CONNECTTIMEOUT => 20
+        ]);
 
-            if ($codigo !== 0) 
+        try {
+            $resposta = curl_exec($curl);
+
+            if ($resposta === false) 
             {
                 throw new \RuntimeException(
-                    "Tesseract falhou: " . implode("\n", $saida)
+                    "Erro cURL: " . curl_error($curl)
                 );
             }
 
-            if (!is_file($arquivoTxt)) 
+            $statusHTTP = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+
+            if ($statusHTTP < 200 || $statusHTTP >= 300) 
             {
                 throw new \RuntimeException(
-                    "Tesseract terminou, mas não gerou o arquivo TXT. " .
-                    implode("\n", $saida)
+                    "OCR.space retornou HTTP $statusHTTP: $resposta"
                 );
             }
 
-            if (filesize($arquivoTxt) === 0) 
+            $resultado = json_decode($resposta, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) 
             {
                 throw new \RuntimeException(
-                    "Tesseract gerou um arquivo TXT vazio."
+                    "JSON inválido: " . json_last_error_msg()
                 );
             }
 
-            return json_encode([
-                "sucesso" => true,
-                "codigo" => $codigo,
-                "caminho" => $arquivoTxt,
-                "mensagem" => "OCR executado com sucesso."
-            ], JSON_UNESCAPED_UNICODE);
+            if (!is_array($resultado)) 
+            {
+                throw new \RuntimeException("Resposta inesperada da API.");
+            }
 
+            if ($resultado['IsErroredOnProcessing'] ?? false) 
+            {
+                throw new \RuntimeException(
+                    json_encode($resultado['ErrorMessage'] ?? $resultado)
+                );
+            }
+
+            $caminhoDoc = __DIR__ . "/../../public/uploads/doc/" . (explode(".", $this->doc->getNomeArquivo()))[0] . ".txt";
+            if (!file_put_contents($caminhoDoc, $resultado["ParsedResults"][0]["ParsedText"]))
+            {
+                return [
+                    "sucesso"=>false,
+                    "mensagem"=>"Não foi possivel salvar o arquivo"
+                ];
+            }
+
+            return [
+                "sucesso"=>true,
+                "mensagem"=>"Foi criado o arquivo com sucesso",
+                "caminhoArquivo"=>$caminhoDoc
+            ];
         } 
-        
-        catch (\Throwable $e) 
+
+        catch (\Throwable $th)
         {
-            return json_encode([
-                "sucesso" => false,
-                "codigo" => $e->getCode(),
-                "mensagem" => $e->getMessage()
-            ], JSON_UNESCAPED_UNICODE);
-        }
-    }
-
-
-    public function excluirArquivosDeEtapasAnteriores(): void
-    {
-        $caminhoDutBruto = $this->dut->getCaminhoDutBruto();
-
-        $nomeBase = pathinfo(
-            $this->dut->getNomeArquivo(),
-            PATHINFO_FILENAME
-        );
-
-        $caminhoBase = __DIR__
-            . "/../../public/uploads/duts/";
-
-        $caminhoTXT = $caminhoBase
-            . "dut_escaneado/"
-            . $nomeBase
-            . ".txt";
-
-        // Só remove os arquivos se o OCR tiver gerado o TXT.
-        if (!is_file($caminhoTXT)) 
-        {
-            return;
-        }
-
-        $arquivos = [
-            $caminhoDutBruto,
-            $caminhoBase . "dut_em_processamento/" . $nomeBase . "_pre.png",
-            $caminhoBase . "dut_em_processamento/" . $nomeBase . "_ocr.png"
-        ];
-
-        foreach ($arquivos as $arquivo) 
-        {
-            if (is_file($arquivo)) 
-            {
-                unlink($arquivo);
-            }
+            throw $th;
         }
     }
 }

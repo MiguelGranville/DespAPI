@@ -1,16 +1,23 @@
 <?php
 namespace Miguel\DespApi\model;
 
-class DUT
+use Miguel\DespApi\core\enum\TipoDoc;
+class Doc
 {
     private string $caminhoArquivoDutBruto;
     private string $nomeArquivo;
     private string $caminhoAtual;
-    private string $status = "bruto";
+    private TipoDoc $tipo = TipoDoc::CRV;
 
-    public function __construct(string $CADB, string $NA) {
+    public function __construct(string $CADB, string $N, TipoDoc $td) {
         $this->caminhoArquivoDutBruto = $CADB;
-        $this->nomeArquivo = $NA;
+        $this->nomeArquivo = $N;
+        $this->tipo = $td;
+    }
+
+    public function getTipo (): TipoDoc
+    {   
+        return $this->tipo;
     }
 
     public function getNomeArquivo (): string
@@ -27,17 +34,7 @@ class DUT
     {
         return $this->caminhoAtual;
     }
-
-    public function setStatus (string $statusNovo): void
-    {
-        $this->status = $statusNovo;
-    }
-
-    public function getStatus (): string
-    {
-        return $this->status;
-    }
-
+    
     public function getCaminhoDutBruto (): string
     {
         return $this->caminhoArquivoDutBruto;

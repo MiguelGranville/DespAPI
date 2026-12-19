@@ -2,17 +2,24 @@
 
 namespace Miguel\DespApi\controllers;
 use Miguel\DespApi\core\interfaces\OCRInterface;
-use Miguel\DespApi\model\DUT;
-use Miguel\DespApi\services\DUT\DUTService;
+use Miguel\DespApi\model\Doc;
+use Miguel\DespApi\core\enum\TipoDoc;
+use Miguel\DespApi\services\Doc\DocumentoService;
 
-class DUTController implements OCRInterface
+class DocController
 {
-    public static function extrair ()   :void
+    public static function extrair (string $tipo)   :void
     {
+        $listaTipoDocumento = ["crv", "dut"];
+        if (!in_array($tipo, $listaTipoDocumento))
+        {
+            $tipo = "crv";
+        }
+
         header('Content-Type: application/json; charset=utf-8');
 
         // se não existir arquivos
-        if(!isset($_FILES["arquivoDUT"]))
+        if(!isset($_FILES["arquivoDoc"]))
         {
             http_response_code(400);
             echo json_encode([
@@ -21,9 +28,9 @@ class DUTController implements OCRInterface
             return;
         }
 
-        $nomeTemporario = $_FILES["arquivoDUT"]["tmp_name"];
-        $nomeArquivo = $_FILES["arquivoDUT"]["name"];
-        $erro = $_FILES["arquivoDUT"]["error"];
+        $nomeTemporario = $_FILES["arquivoDoc"]["tmp_name"];
+        $nomeArquivo = $_FILES["arquivoDoc"]["name"];
+        $erro = $_FILES["arquivoDoc"]["error"];
 
         if ($erro !== UPLOAD_ERR_OK) {
             http_response_code(500);
@@ -45,15 +52,15 @@ class DUTController implements OCRInterface
             return;
         }
         
-        $caminhoUploadDuts = __DIR__ . "/../../public/uploads/duts/dut_bruto";
-        $caminhoDutsEscaneados = __DIR__ . "/../../public/uploads/duts/dut_escaneado";
+        $caminhoUploadDuts = __DIR__ . "/../../public/uploads/tmp/";
+        $caminhoDutsEscaneados = __DIR__ . "/../../public/uploads/doc/";
 
         $nomeNovoArquivo = hash_file('sha256', $nomeTemporario);
         $extencaoArquivo = pathinfo($nomeArquivo, PATHINFO_EXTENSION);
         $caminhoNovoArquivo = "$caminhoUploadDuts/$nomeNovoArquivo.$extencaoArquivo";
         $caminhoDutEscaneado = "$caminhoDutsEscaneados/$nomeNovoArquivo.txt";
 
-        $tamanho = $_FILES["arquivoDUT"]["size"];
+        $tamanho = $_FILES["arquivoDoc"]["size"];
         $maxBytes = 10 * 1024 * 1024;
         if ($tamanho > $maxBytes) {
             http_response_code(400);
@@ -76,11 +83,16 @@ class DUTController implements OCRInterface
             }
         }
 
-        $dutModel = new DUT($caminhoNovoArquivo, "$nomeNovoArquivo.$extencaoArquivo");
-        $service = new DUTService($dutModel);
-        $retorno = json_decode($service->iniciar());
+        $tipo = strtolower($tipo);
+        $dutModel = new Doc(
+            $caminhoNovoArquivo, 
+            "$nomeNovoArquivo.$extencaoArquivo", 
+            TipoDoc::from($tipo)
+        );
 
-        echo json_encode($retorno);
+        $dutModel->setCaminhoAtual($caminhoNovoArquivo);
+        $service = new DocumentoService($dutModel);
+        echo $service->iniciar();
         return;
     }
 }
